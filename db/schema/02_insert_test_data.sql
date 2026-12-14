@@ -283,7 +283,8 @@ BEGIN
 
     -- Блюда
     FOR i IN 1..(value * 5) LOOP
-        v_rest_id := v_restaurants[1 + floor(random() * value)::int];
+        -- по 5 блюд каждому ресторану, чтобы в статистике всегда было лучшее блюдо
+        v_rest_id := v_restaurants[1 + (i - 1) % value];
         v_category_id := v_category_ids[1 + floor(random() * value)::int];
 
         v_idx := 1 + floor(random() * array_length(v_descriptions, 1))::int;
