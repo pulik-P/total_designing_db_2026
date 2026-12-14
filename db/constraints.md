@@ -169,8 +169,8 @@ BR-8.2 требует у каждой попытки оплаты тип, сум
 | `"order"` | `order_timestamp` | `DEFAULT localtimestamp` | BR-7.1, BR-11.2 |
 | `payment` | `transaction_timestamp` | `DEFAULT localtimestamp` | BR-8.2 |
 | `review` | `review_timestamp` | `DEFAULT localtimestamp` | BR-9.3 |
-| `"order"` | `commission` | `GENERATED ALWAYS AS (round(order_amount * 0.10, 2)) STORED` | BR-1.4, BR-7.10: комиссия — 10%, приложение не может записать несогласованное значение |
-| `"order"` | `total_amount` | `GENERATED ALWAYS AS (round(order_amount + round(order_amount * 0.10, 2), 2)) STORED` | BR-7.10: итог = сумма + комиссия; вычисляет СУБД |
+| `"order"` | `commission` | `GENERATED ALWAYS AS (round(order_amount * 0.10, 2)) STORED NOT NULL` | BR-1.4, BR-7.10: комиссия — 10%, приложение не может записать несогласованное значение |
+| `"order"` | `total_amount` | `GENERATED ALWAYS AS (round(order_amount + round(order_amount * 0.10, 2), 2)) STORED NOT NULL` | BR-7.10: итог = сумма + комиссия; вычисляет СУБД |
 | `courier` | `coefficient` | `DEFAULT 0.10` | BR-6.5: начальный коэффициент нового курьера |
 | `courier` | `status` | `DEFAULT 'свободен'` | BR-6.2: новый курьер свободен |
 
