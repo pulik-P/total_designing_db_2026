@@ -1,12 +1,6 @@
--- FOOD-102. Генератор тестовых данных.
--- Осмысленные кириллические значения (ФИО, блюда, улицы, описания), без цифр
--- и латинских префиксов. Технические приёмы — из samples/all_examples.sql:
---   §3 enum_range(), §4 даты за 180 дней, §5 числа в диапазонах CHECK,
---   §6 md5, §7 массивы ID вместо сканов в цикле, §8 M:N, §9 generate_series,
---   §10 генератор не вызывает бизнес-функции (рейтинги считаются напрямую),
---   §11 порядок заполнения, §12 чек-лист ловушек.
--- BR-11.7: client/courier/product_category/restaurant — value,
---          address/product/order/review/payment — value * 5.
+-- Генератор тестовых данных: справочники, заказы, платежи, отзывы, выплаты.
+-- Количество строк: client, courier, product_category, restaurant — value;
+-- address, product, order, review, payment — value * 5 (BR-11.7).
 
 CREATE OR REPLACE PROCEDURE vervykishko_food.insert_test_data(value int)
 LANGUAGE plpgsql
@@ -392,13 +386,10 @@ BEGIN
             ON CONFLICT DO NOTHING;
         END LOOP;
 
-        IF random() < 0.6 THEN
-            v_payment_status := 'успех';
-        ELSE
-            v_payment_status := (enum_range(NULL::vervykishko_food.payment_status))[
-                1 + floor(random() * cardinality(enum_range(NULL::vervykishko_food.payment_status)))::int];
-        END IF;
-        v_success := v_payment_status = 'успех';
+        -- BR-8.1: у заказа ровно одна успешная попытка; BR-11.7: платежей value*5,
+        -- значит на каждый заказ приходится один успешный платёж
+        v_payment_status := 'успех';
+        v_success := true;
 
         v_payment_type := (enum_range(NULL::vervykishko_food.payment_type))[
             1 + floor(random() * cardinality(enum_range(NULL::vervykishko_food.payment_type)))::int];
