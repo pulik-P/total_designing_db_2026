@@ -150,8 +150,8 @@ DECLARE
     v_delivery_count int;
     v_new_coefficient numeric;
 BEGIN
-    IF value < 1 THEN
-        RAISE EXCEPTION 'Параметр value должен быть положительным, получено %', value;
+    IF value <= 0 THEN
+        RETURN;
     END IF;
 
     -- Категории: value уникальных названий
