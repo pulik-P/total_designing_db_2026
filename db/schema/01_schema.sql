@@ -131,7 +131,7 @@ CREATE TABLE vervykishko_food."order" (
     order_id uuid PRIMARY KEY DEFAULT exts.uuid_generate_v4(),
     client_id uuid NOT NULL,
     restaurant_id uuid NOT NULL,
-    courier_id uuid,
+    courier_id uuid NOT NULL,
     address_id uuid NOT NULL,
     order_timestamp timestamp NOT NULL DEFAULT localtimestamp,
     delivery_timestamp timestamp,
@@ -155,7 +155,7 @@ CREATE TABLE vervykishko_food."order" (
     CONSTRAINT order_delivered_has_timestamp CHECK (status <> 'доставлен' OR delivery_timestamp IS NOT NULL),
     FOREIGN KEY (client_id) REFERENCES vervykishko_food.client(client_id) ON DELETE RESTRICT,
     FOREIGN KEY (restaurant_id) REFERENCES vervykishko_food.restaurant(restaurant_id) ON DELETE RESTRICT,
-    FOREIGN KEY (courier_id) REFERENCES vervykishko_food.courier(courier_id) ON DELETE SET NULL,
+    FOREIGN KEY (courier_id) REFERENCES vervykishko_food.courier(courier_id) ON DELETE RESTRICT,
     FOREIGN KEY (address_id) REFERENCES vervykishko_food.address(address_id) ON DELETE RESTRICT
 );
 
