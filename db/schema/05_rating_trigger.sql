@@ -1,60 +1,45 @@
--- FOOD-105. Пересчёт агрегированного рейтинга блюда/ресторана по отзывам (BR-9.6, BR-9.7).
--- Одна триггерная функция: при INSERT/UPDATE/DELETE пересчитывает AVG по
--- затронутым сущностям. Для entity_type = 'заказ' агрегата нет (BR-9.6).
-DROP FUNCTION IF EXISTS vervykishko_food.recalc_rating(uuid, vervykishko_food.review_entity_type);
-
-CREATE OR REPLACE FUNCTION vervykishko_food.rating_change()
-RETURNS TRIGGER
+CREATE OR REPLACE FUNCTION vervykishko_food.recalc_rating(
+    p_entity_id uuid,
+    p_entity_type vervykishko_food.review_entity_type
+)
+RETURNS void
 LANGUAGE plpgsql
 AS $$
 DECLARE
     v_avg numeric(3, 2);
 BEGIN
-    -- Удаление: пересчитываем рейтинг сущности из OLD
+    IF p_entity_type = 'блюдо' THEN
+        SELECT round(avg(rating), 2) INTO v_avg
+        FROM vervykishko_food.review
+        WHERE entity_type = 'блюдо' AND entity_id = p_entity_id;
+        UPDATE vervykishko_food.product SET rating = v_avg WHERE product_id = p_entity_id;
+    ELSIF p_entity_type = 'ресторан' THEN
+        SELECT round(avg(rating), 2) INTO v_avg
+        FROM vervykishko_food.review
+        WHERE entity_type = 'ресторан' AND entity_id = p_entity_id;
+        UPDATE vervykishko_food.restaurant SET rating = v_avg WHERE restaurant_id = p_entity_id;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION vervykishko_food.rating_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
     IF TG_OP = 'DELETE' THEN
-        IF OLD.entity_type = 'блюдо' THEN
-            SELECT round(AVG(rating), 2) INTO v_avg
-            FROM vervykishko_food.review
-            WHERE entity_type = 'блюдо' AND entity_id = OLD.entity_id;
-            UPDATE vervykishko_food.product SET rating = v_avg WHERE product_id = OLD.entity_id;
-        ELSIF OLD.entity_type = 'ресторан' THEN
-            SELECT round(AVG(rating), 2) INTO v_avg
-            FROM vervykishko_food.review
-            WHERE entity_type = 'ресторан' AND entity_id = OLD.entity_id;
-            UPDATE vervykishko_food.restaurant SET rating = v_avg WHERE restaurant_id = OLD.entity_id;
-        END IF;
+        PERFORM vervykishko_food.recalc_rating(OLD.entity_id, OLD.entity_type);
         RETURN OLD;
     END IF;
 
-    -- Вставка и обновление: если сущность сменилась, пересчитываем и старую
+    -- При переносе отзыва на другую сущность пересчитываем и старую
     IF TG_OP = 'UPDATE'
-       AND (OLD.entity_type IS DISTINCT FROM NEW.entity_type
-            OR OLD.entity_id IS DISTINCT FROM NEW.entity_id) THEN
-        IF OLD.entity_type = 'блюдо' THEN
-            SELECT round(AVG(rating), 2) INTO v_avg
-            FROM vervykishko_food.review
-            WHERE entity_type = 'блюдо' AND entity_id = OLD.entity_id;
-            UPDATE vervykishko_food.product SET rating = v_avg WHERE product_id = OLD.entity_id;
-        ELSIF OLD.entity_type = 'ресторан' THEN
-            SELECT round(AVG(rating), 2) INTO v_avg
-            FROM vervykishko_food.review
-            WHERE entity_type = 'ресторан' AND entity_id = OLD.entity_id;
-            UPDATE vervykishko_food.restaurant SET rating = v_avg WHERE restaurant_id = OLD.entity_id;
-        END IF;
+       AND (OLD.entity_id IS DISTINCT FROM NEW.entity_id
+            OR OLD.entity_type IS DISTINCT FROM NEW.entity_type) THEN
+        PERFORM vervykishko_food.recalc_rating(OLD.entity_id, OLD.entity_type);
     END IF;
 
-    IF NEW.entity_type = 'блюдо' THEN
-        SELECT round(AVG(rating), 2) INTO v_avg
-        FROM vervykishko_food.review
-        WHERE entity_type = 'блюдо' AND entity_id = NEW.entity_id;
-        UPDATE vervykishko_food.product SET rating = v_avg WHERE product_id = NEW.entity_id;
-    ELSIF NEW.entity_type = 'ресторан' THEN
-        SELECT round(AVG(rating), 2) INTO v_avg
-        FROM vervykishko_food.review
-        WHERE entity_type = 'ресторан' AND entity_id = NEW.entity_id;
-        UPDATE vervykishko_food.restaurant SET rating = v_avg WHERE restaurant_id = NEW.entity_id;
-    END IF;
-
+    PERFORM vervykishko_food.recalc_rating(NEW.entity_id, NEW.entity_type);
     RETURN NEW;
 END;
 $$;
