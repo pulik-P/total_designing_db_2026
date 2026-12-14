@@ -139,8 +139,8 @@ CREATE TABLE vervykishko_food."order" (
     -- Комиссия и итог — вычисляемые атрибуты (BR-1.4, BR-7.10).
     -- Хранятся как generated always ... stored: приложение не может
     -- записать несогласованную сумму, арифметика гарантируется СУБД.
-    commission numeric(10, 2) GENERATED ALWAYS AS (round(order_amount * 0.10, 2)) STORED,
-    total_amount numeric(10, 2) GENERATED ALWAYS AS (round(order_amount + round(order_amount * 0.10, 2), 2)) STORED,
+    commission numeric(10, 2) GENERATED ALWAYS AS (round(order_amount * 0.10, 2)) STORED NOT NULL,
+    total_amount numeric(10, 2) GENERATED ALWAYS AS (round(order_amount + round(order_amount * 0.10, 2), 2)) STORED NOT NULL,
     status vervykishko_food.order_status NOT NULL DEFAULT 'создан',
     pay_status vervykishko_food.order_pay_status NOT NULL DEFAULT 'ожидает',
     description text,
