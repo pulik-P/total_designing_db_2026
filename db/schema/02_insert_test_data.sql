@@ -106,6 +106,7 @@ DECLARE
     v_addresses uuid[] := '{}';
     v_active_couriers uuid[] := '{}';
     v_product_ids uuid[];
+    v_orders uuid[] := '{}';
     v_id uuid;
 
     i int;
@@ -307,7 +308,7 @@ BEGIN
         );
     END LOOP;
 
-    -- §7: массивы ID собираем один раз
+    -- Справочники ID для связей собираем один раз
     DROP TABLE IF EXISTS tmp_product_ids;
     CREATE TEMP TABLE tmp_product_ids ON COMMIT DROP AS
         SELECT restaurant_id, array_agg(product_id ORDER BY product_id) AS ids
@@ -363,12 +364,14 @@ BEGIN
             v_order_ts, v_delivery_ts, v_order_amount,
             v_status, 'ожидает',
             v_order_notes[v_idx] || ' ' || v_order_notes[v_idx2]
-        );
+        )
+        RETURNING order_id INTO v_id;
+        v_orders := array_append(v_orders, v_id);
     END LOOP;
 
     -- Состав заказа, платежи, отзывы
     v_reviews_left := value * 5;
-    FOR v_order_id IN SELECT order_id FROM vervykishko_food."order" LOOP
+    FOR v_order_id IN SELECT unnest(v_orders) LOOP
         SELECT restaurant_id, client_id, total_amount, order_timestamp
         INTO v_rest_id, v_client_id, v_total_amount, v_order_ts
         FROM vervykishko_food."order"
@@ -460,7 +463,7 @@ BEGIN
         END IF;
     END LOOP;
 
-    -- §9: выплаты за 6 месяцев через generate_series
+    -- Выплаты за последние 6 месяцев
     FOR v_month_start IN
         SELECT generate_series(
                    date_trunc('month', current_date - interval '5 months'),
@@ -510,7 +513,7 @@ BEGIN
         WHERE courier_id = v_courier_id;
     END LOOP;
 
-    -- §10: рейтинги генерируются напрямую, без вызова rating_change
+    -- Рейтинги блюд и ресторанов по отзывам
     UPDATE vervykishko_food.product p
     SET rating = a.avg_rating
     FROM (SELECT entity_id, round(AVG(rating), 2) AS avg_rating
